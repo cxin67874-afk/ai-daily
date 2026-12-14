@@ -3,7 +3,10 @@
 import datetime
 import email.utils
 import html
+import json
 import re
+import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -48,6 +51,35 @@ SECTIONS = [
 HOT_WORDS = ["OpenAI", "Anthropic", "Google", "Meta", "Nvidia", "Apple",
              "微软", "芯片", "算力", "开源", "监管", "模型", "Agent", "IPO",
              "trial", "lawsuit", "acquire", "regulation"]
+
+CHINESE_SECTIONS = {"中文速览"}
+CACHE_PATH = Path("translate_cache.json")
+
+
+def cjk_ratio(text):
+    if not text:
+        return 0.0
+    return sum(1 for ch in text if "一" <= ch <= "鿿") / len(text)
+
+
+def translate(text, cache):
+    if text in cache:
+        return cache[text]
+    if cjk_ratio(text) > 0.2:  # 已是中文
+        return text
+    try:
+        q = urllib.parse.urlencode({"q": text[:480], "langpair": "en|zh-CN"})
+        req = urllib.request.Request(
+            f"https://api.mymemory.translated.net/get?{q}", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read())
+        out = html.unescape(data.get("responseData", {}).get("translatedText") or "").strip()
+        if out and "MYMEMORY WARNING" not in out.upper() and out.lower() != text.lower():
+            cache[text] = out
+            return out
+    except Exception as exc:  # noqa: BLE001 - 翻译失败保留原文
+        print(f"[warn] translate: {exc}", flush=True)
+    return text
 
 
 def local(tag):
@@ -148,13 +180,15 @@ def render_html(now, ok_feeds, feed_count, total, rendered, hot):
     for section, items in rendered:
         parts.append(f"<section><h2>{html.escape(section)}</h2><ul>")
         for it in items:
-            title = html.escape(it["title"])
+            display = it.get("title_zh") or it["title"]
+            title = html.escape(display)
+            orig_attr = html.escape(it["title"], quote=True)
             link = html.escape(it["link"] or "#", quote=True)
             src = html.escape(it["source"])
             when = fmt(it["dt"])
             meta = f"{src} · {when}" if when else src
             parts.append(
-                f'<li><a href="{link}" target="_blank" rel="noopener">{title}</a>'
+                f'<li><a href="{link}" target="_blank" rel="noopener" title="{orig_attr}">{title}</a>'
                 f'<span class="meta">{meta}</span></li>'
             )
         parts.append("</ul></section>")
@@ -184,6 +218,13 @@ def main():
     ok_feeds = 0
     feed_count = sum(len(f) for _, f in SECTIONS)
 
+    cache = {}
+    if CACHE_PATH.exists():
+        try:
+            cache = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            cache = {}
+
     rendered = []
     for section, feeds in SECTIONS:
         picked = []
@@ -202,8 +243,15 @@ def main():
                 it["source"] = name
                 picked.append(it)
         picked.sort(key=lambda x: x["dt"] or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc), reverse=True)
-        rendered.append((section, picked[:8]))
-        total += len(picked[:8])
+        items = picked[:8]
+        if section not in CHINESE_SECTIONS:
+            for it in items:
+                size = len(cache)
+                it["title_zh"] = translate(it["title"], cache)
+                if len(cache) > size:  # 新翻译过，放缓避免触发限流
+                    time.sleep(0.25)
+        rendered.append((section, items))
+        total += len(items)
 
     out = [f"# 每日早报 · {now:%Y-%m-%d}（北京时间）", ""]
     out.append(f"> 自动抓取自 {ok_feeds}/{feed_count} 个信源，共 {total} 条。")
@@ -214,7 +262,8 @@ def main():
         for it in items:
             when = fmt(it["dt"])
             suffix = f" · {when}" if when else ""
-            out.append(f"- [{it['title']}]({it['link'] or '#'}) — {it['source']}{suffix}")
+            display = it.get("title_zh") or it["title"]
+            out.append(f"- [{display}]({it['link'] or '#'}) — {it['source']}{suffix}")
         out.append("")
 
     all_titles = "\n".join(it["title"] for _, items in rendered for it in items).lower()
@@ -238,7 +287,8 @@ def main():
     Path("index.html").write_text(
         render_html(now, ok_feeds, feed_count, total, rendered, hot), encoding="utf-8"
     )
-    print(f"written {path} + index.html ({total} items, {ok_feeds} feeds ok)")
+    CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    print(f"written {path} + index.html ({total} items, {ok_feeds} feeds ok, {len(cache)} cached translations)")
 
 
 if __name__ == "__main__":
