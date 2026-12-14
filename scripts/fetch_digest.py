@@ -149,25 +149,42 @@ TEMPLATE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>每日早报 · @@DATE@@</title>
 <style>
-:root{--bg:#1e1e2e;--fg:#cdd6f4;--muted:#a6adc8;--accent:#89b4fa;--card:#313244}
+:root{--bg:#f7f7f5;--card:#ffffff;--ink:#1c1c1e;--muted:#8a8a8e;--line:#ececee;--accent:#2f5d8a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,"PingFang SC","Helvetica Neue",sans-serif}
-main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
-h1{font-size:28px;margin:0 0 8px}
-.meta-line{color:var(--muted);margin:0 0 24px;font-size:14px}
-h2{font-size:20px;margin:32px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
-ul{padding-left:20px;margin:0}
-li{margin:10px 0}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-.meta{display:block;color:var(--muted);font-size:13px}
-.hot span{display:inline-block;background:var(--card);border-radius:999px;padding:2px 12px;margin:4px 6px 0 0;font-size:14px}
-footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid var(--card);padding-top:16px;line-height:2}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+main{max-width:780px;margin:0 auto;padding:56px 28px 72px}
+.masthead{padding-bottom:26px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.kicker{font-size:12px;letter-spacing:.26em;color:var(--accent);text-transform:uppercase;margin:0 0 10px;font-weight:600}
+h1{font-family:"Songti SC","Noto Serif SC","STSong",serif;font-size:34px;font-weight:700;letter-spacing:.02em;margin:0 0 10px;line-height:1.3}
+.meta-line{color:var(--muted);margin:0;font-size:13.5px}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 28px 14px;margin-top:24px;box-shadow:0 1px 2px rgba(0,0,0,.03),0 10px 30px rgba(0,0,0,.045)}
+h2{font-size:16px;font-weight:600;letter-spacing:.1em;margin:22px 0 4px;color:var(--ink);display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:3px;height:15px;background:var(--accent);border-radius:2px;display:inline-block}
+ul{list-style:none;padding:0;margin:0}
+li{padding:14px 0;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:none}
+li a{color:var(--ink);text-decoration:none;font-size:15.5px;line-height:1.65;transition:color .15s}
+li a:hover{color:var(--accent)}
+.meta{display:block;color:var(--muted);font-size:12.5px;margin-top:5px;letter-spacing:.02em}
+.hot span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 14px;margin:4px 8px 4px 0;font-size:13px;color:#555}
+.hot p{margin:8px 0 10px}
+footer{color:var(--muted);font-size:12.5px;margin-top:44px;text-align:center;line-height:2}
+footer a{color:var(--muted);text-decoration:none;border-bottom:1px solid #d8d8dc}
+footer a:hover{color:var(--accent);border-color:var(--accent)}
+@media (max-width:640px){
+  main{padding:32px 16px 48px}
+  h1{font-size:26px}
+  section.card{padding:4px 18px 10px;border-radius:12px}
+}
 </style>
 </head>
 <body><main>
+<header class="masthead">
+<p class="kicker">Daily Briefing</p>
 <h1>每日早报 · @@DATE@@</h1>
 <p class="meta-line">@@SUMMARY@@</p>
+</header>
 @@SECTIONS@@
 @@HOT@@
 <footer>数据源 RSS 自动抓取 · <a href="@@REPO@@">GitHub 仓库</a><br>往期：@@ARCHIVE@@</footer>
@@ -178,7 +195,7 @@ footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid va
 def render_html(now, ok_feeds, feed_count, total, rendered, hot):
     parts = []
     for section, items in rendered:
-        parts.append(f"<section><h2>{html.escape(section)}</h2><ul>")
+        parts.append(f'<section class="card"><h2>{html.escape(section)}</h2><ul>')
         for it in items:
             display = it.get("title_zh") or it["title"]
             title = html.escape(display)
@@ -195,7 +212,7 @@ def render_html(now, ok_feeds, feed_count, total, rendered, hot):
     hot_html = ""
     if hot:
         chips = "".join(f"<span>{html.escape(w)}</span>" for w in hot)
-        hot_html = f'<section class="hot"><h2>今日热词</h2><p>{chips}</p></section>'
+        hot_html = f'<section class="card hot"><h2>今日热词</h2><p>{chips}</p></section>'
     files = sorted(Path("digests").glob("*.md"), reverse=True)[:30]
     archive = " · ".join(
         f'<a href="{REPO_URL}/blob/main/digests/{p.name}">{p.stem}</a>' for p in files
