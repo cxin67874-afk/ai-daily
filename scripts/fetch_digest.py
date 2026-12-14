@@ -14,6 +14,13 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
 REPO_URL = "https://github.com/cxin67874-afk/ai-daily"
 
 SECTIONS = [
+    ("中文速览", [
+        ("量子位", "https://www.qbitai.com/feed"),
+        ("极客公园", "https://www.geekpark.net/rss"),
+        ("爱范儿", "https://www.ifanr.com/feed"),
+        ("少数派", "https://sspai.com/feed"),
+        ("Solidot", "https://www.solidot.org/index.rss"),
+    ]),
     ("AI · 科技", [
         ("Hacker News", "https://news.ycombinator.com/rss"),
         ("TechCrunch", "https://techcrunch.com/feed/"),
