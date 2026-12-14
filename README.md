@@ -1,0 +1,13 @@
+# AI 每日早报
+
+每天北京时间 06:30，GitHub Actions 自动抓取以下信源并生成摘要：
+
+- **AI · 科技**：Hacker News、TechCrunch、The Verge、Ars Technica、MIT Tech Review
+- **AI 深度观察**：Import AI、Simon Willison、Hugging Face
+- **国际时事**：BBC World、Al Jazeera、NPR World
+
+摘要存放在 [`digests/`](digests/)，文件名按北京时间日期。
+
+手动触发：Actions → daily-digest → Run workflow。
+
+想要趋势分析，在对话里说「分析早报」即可。
