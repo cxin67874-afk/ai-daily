@@ -7,7 +7,7 @@
 - **AI 深度观察**：Import AI、Simon Willison、Hugging Face
 - **国际时事**：BBC World、Al Jazeera、NPR World
 
-摘要存放在 [`digests/`](digests/)，文件名按北京时间日期。
+摘要存放在 [`digests/`](digests/)，文件名按北京时间日期；网站版：https://cxin67874-afk.github.io/ai-daily/
 
 手动触发：Actions → daily-digest → Run workflow。
 
