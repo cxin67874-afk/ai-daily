@@ -20,6 +20,11 @@ SECTIONS = [
         ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"),
         ("MIT Tech Review", "https://www.technologyreview.com/feed/"),
     ]),
+    ("AI 好玩 · 搞钱灵感", [
+        ("Show HN", "https://hnrss.org/show"),
+        ("Product Hunt", "https://www.producthunt.com/feed"),
+        ("HN AI 热帖", "https://hnrss.org/newest?q=AI&points=50"),
+    ]),
     ("AI 深度观察", [
         ("Import AI", "https://importai.substack.com/feed"),
         ("Simon Willison", "https://simonwillison.net/atom/everything/"),
@@ -78,9 +83,15 @@ def parse_feed(data):
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return resp.read()
+    last = None
+    for _ in range(2):  # 偶发 TLS 中断，重试一次
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return resp.read()
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last
 
 
 def fmt(dt):

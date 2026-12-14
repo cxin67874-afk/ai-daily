@@ -3,6 +3,7 @@
 每天北京时间 06:30，GitHub Actions 自动抓取以下信源并生成摘要：
 
 - **AI · 科技**：Hacker News、TechCrunch、The Verge、Ars Technica、MIT Tech Review
+- **AI 好玩 · 搞钱灵感**：Show HN、Product Hunt、HN AI 热帖
 - **AI 深度观察**：Import AI、Simon Willison、Hugging Face
 - **国际时事**：BBC World、Al Jazeera、NPR World
 
